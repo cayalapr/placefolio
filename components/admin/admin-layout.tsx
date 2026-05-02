@@ -1,0 +1,104 @@
+'use client'
+
+import React from "react"
+
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { Home, MapPin, User, Plus, LogOut, Layout } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { RequireAdminAuth, useAdminAuth } from '@/lib/admin-auth'
+
+const navigation = [
+  { name: 'Dashboard', href: '/admin', icon: Home },
+  { name: 'Homepage', href: '/admin/homepage', icon: Layout },
+  { name: 'All Places', href: '/admin/places', icon: MapPin },
+  { name: 'About Page', href: '/admin/about', icon: User },
+]
+
+interface AdminLayoutProps {
+  children: React.ReactNode
+}
+
+export function AdminLayout({ children }: AdminLayoutProps) {
+  const pathname = usePathname()
+  const { logout } = useAdminAuth()
+
+  const handleLogout = () => {
+    logout()
+  }
+
+  return (
+    <RequireAdminAuth>
+      <div className="flex min-h-screen">
+        {/* Sidebar */}
+        <aside className="fixed left-0 top-0 z-40 h-screen w-64 border-r border-border bg-background">
+          <div className="flex h-full flex-col">
+            {/* Logo */}
+            <div className="flex h-16 items-center border-b border-border px-6">
+              <Link href="/admin" className="text-lg font-medium">
+                Admin Panel
+              </Link>
+            </div>
+
+            {/* Navigation */}
+            <nav className="flex-1 space-y-1 px-3 py-4">
+              {navigation.map((item) => {
+                const isActive = pathname === item.href || 
+                  (item.href !== '/admin' && pathname.startsWith(item.href))
+                
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={cn(
+                      'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                      isActive
+                        ? 'bg-muted text-foreground'
+                        : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+                    )}
+                  >
+                    <item.icon className="h-4 w-4" />
+                    {item.name}
+                  </Link>
+                )
+              })}
+            </nav>
+
+            {/* Footer */}
+            <div className="border-t border-border p-3 space-y-2">
+              <Button asChild className="w-full justify-start bg-transparent" variant="outline">
+                <Link href="/admin/places/new">
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add New Place
+                </Link>
+              </Button>
+              <Button 
+                variant="ghost" 
+                className="w-full justify-start text-muted-foreground"
+                onClick={handleLogout}
+              >
+                <LogOut className="mr-2 h-4 w-4" />
+                Logout
+              </Button>
+              <Link 
+                href="/" 
+                target="_blank"
+                className="block text-center text-xs text-muted-foreground hover:text-foreground transition-colors"
+              >
+                View Site
+              </Link>
+            </div>
+          </div>
+        </aside>
+
+      {/* Main Content */}
+      <main className="flex-1 pl-64">
+        <div className="p-8">
+          {children}
+        </div>
+      </main>
+    </div>
+    </RequireAdminAuth>
+  )
+}
