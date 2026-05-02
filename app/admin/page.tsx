@@ -1,11 +1,11 @@
 import Link from 'next/link'
-import { Plus, MapPin, Utensils, Wine, FileText, Calendar } from 'lucide-react'
+import { Plus, MapPin, Utensils, Wine, FileText, Calendar, FileEdit } from 'lucide-react'
 import { AdminLayout } from '@/components/admin/admin-layout'
 import { PlacesTable } from '@/components/admin/places-table'
 import { ActivitiesTable } from '@/components/admin/activities-table'
 import { LogsViewer } from '@/components/admin/logs-viewer'
 import { Button } from '@/components/ui/button'
-import { getAllPlaces, getAllActivities } from '@/lib/admin-data'
+import { getAllPlaces, getAllActivities, getPendingDraftsCount } from '@/lib/admin-data'
 import { getLogs, clearLogs } from '@/lib/logger'
 import type { Metadata } from 'next'
 
@@ -32,6 +32,13 @@ export default async function AdminDashboardPage() {
   } catch (error) {
     console.error('[Admin] Failed to fetch activities:', error)
     activities = []
+  }
+
+  let pendingDrafts = 0
+  try {
+    pendingDrafts = await getPendingDraftsCount()
+  } catch (error) {
+    console.error('[Admin] Failed to fetch pending drafts count:', error)
   }
   
   // Safely fetch logs, defaulting to empty array if table doesn't exist
@@ -85,7 +92,7 @@ export default async function AdminDashboardPage() {
         </div>
 
         {/* Stats */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
           <div className="rounded-lg border border-border p-4">
             <div className="flex items-center gap-3">
               <div className="rounded-md bg-muted p-2">
@@ -141,6 +148,17 @@ export default async function AdminDashboardPage() {
               </div>
             </div>
           </div>
+          <Link href="/admin/drafts" className="rounded-lg border border-border p-4 hover:bg-muted/30 transition-colors">
+            <div className="flex items-center gap-3">
+              <div className="rounded-md bg-muted p-2">
+                <FileEdit className="h-5 w-5 text-muted-foreground" />
+              </div>
+              <div>
+                <p className="text-2xl font-semibold">{pendingDrafts}</p>
+                <p className="text-sm text-muted-foreground">Pending Drafts</p>
+              </div>
+            </div>
+          </Link>
         </div>
 
         {/* Recent Places */}

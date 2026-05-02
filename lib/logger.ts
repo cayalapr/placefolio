@@ -3,7 +3,11 @@
 import { createClient } from '@/lib/supabase/server'
 
 export type LogLevel = 'error' | 'warning' | 'info'
-export type LogCategory = 'place_update' | 'place_create' | 'place_delete' | 'auth' | 'image_upload' | 'system'
+export type LogCategory =
+  | 'place_update' | 'place_create' | 'place_delete'
+  | 'activity_create' | 'activity_update' | 'activity_delete'
+  | 'draft_approve' | 'draft_reject'
+  | 'auth' | 'image_upload' | 'system'
 
 interface LogEntry {
   level: LogLevel

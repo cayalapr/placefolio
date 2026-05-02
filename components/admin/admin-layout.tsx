@@ -1,10 +1,10 @@
 'use client'
 
-import React from "react"
+import React, { useEffect, useState } from "react"
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Home, MapPin, User, Plus, LogOut, Layout } from 'lucide-react'
+import { Home, MapPin, User, Plus, LogOut, Layout, FileEdit } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { RequireAdminAuth, useAdminAuth } from '@/lib/admin-auth'
@@ -13,6 +13,7 @@ const navigation = [
   { name: 'Dashboard', href: '/admin', icon: Home },
   { name: 'Homepage', href: '/admin/homepage', icon: Layout },
   { name: 'All Places', href: '/admin/places', icon: MapPin },
+  { name: 'Drafts', href: '/admin/drafts', icon: FileEdit },
   { name: 'About Page', href: '/admin/about', icon: User },
 ]
 
@@ -23,6 +24,14 @@ interface AdminLayoutProps {
 export function AdminLayout({ children }: AdminLayoutProps) {
   const pathname = usePathname()
   const { logout } = useAdminAuth()
+  const [pendingCount, setPendingCount] = useState(0)
+
+  useEffect(() => {
+    fetch('/api/admin/drafts/count')
+      .then(r => r.json())
+      .then(d => setPendingCount(d.count ?? 0))
+      .catch(() => {})
+  }, [pathname])
 
   const handleLogout = () => {
     logout()
@@ -44,9 +53,9 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             {/* Navigation */}
             <nav className="flex-1 space-y-1 px-3 py-4">
               {navigation.map((item) => {
-                const isActive = pathname === item.href || 
+                const isActive = pathname === item.href ||
                   (item.href !== '/admin' && pathname.startsWith(item.href))
-                
+
                 return (
                   <Link
                     key={item.href}
@@ -60,6 +69,11 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                   >
                     <item.icon className="h-4 w-4" />
                     {item.name}
+                    {item.href === '/admin/drafts' && pendingCount > 0 && (
+                      <span className="ml-auto rounded-full bg-foreground px-1.5 py-0.5 text-xs text-background">
+                        {pendingCount}
+                      </span>
+                    )}
                   </Link>
                 )
               })}

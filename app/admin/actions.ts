@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server'
 import { generateSlug, sanitizeFilename } from '@/lib/utils'
 import { addLog } from '@/lib/logger'
 import type { PlaceCategory, CallToAction, SidebarCTA, GoogleMapConfig } from '@/lib/types'
+import { getPlaceDraftById } from '@/lib/admin-data'
 
 export async function createPlace(formData: FormData) {
   const supabase = await createClient()
@@ -665,6 +666,148 @@ export async function deleteActivity(id: string) {
       message: `Unexpected error deleting activity: ${errorMessage}`,
       details: { error: errorMessage, activityId: id }
     })
+    return { error: errorMessage }
+  }
+}
+
+export async function approvePlaceDraft(id: string) {
+  try {
+    const supabase = await createClient()
+
+    const draft = await getPlaceDraftById(id)
+    if (!draft) return { error: 'Draft not found' }
+
+    const slug = generateSlug(draft.title)
+
+    const { error: insertError } = await supabase.from('places').insert({
+      title: draft.title,
+      subtitle: draft.subtitle,
+      body: draft.body,
+      category: draft.category,
+      slug,
+      ctas: [],
+      sidebar_ctas: [],
+    })
+
+    if (insertError) {
+      await addLog({
+        level: 'error',
+        category: 'draft_approve',
+        message: `Failed to promote place draft "${draft.title}": ${insertError.message}`,
+        details: { draftId: id, error: insertError.message }
+      })
+      return { error: insertError.message }
+    }
+
+    const { error: updateError } = await supabase
+      .from('place_drafts')
+      .update({ status: 'approved', reviewed_at: new Date().toISOString() })
+      .eq('id', id)
+
+    if (updateError) {
+      return { error: updateError.message }
+    }
+
+    await addLog({
+      level: 'info',
+      category: 'draft_approve',
+      message: `Approved place draft "${draft.title}" and published as place`,
+      details: { draftId: id, slug }
+    })
+
+    revalidatePath('/admin/drafts')
+    revalidatePath('/admin/places')
+    revalidatePath('/', 'layout')
+    return { success: true }
+  } catch (err) {
+    const errorMessage = err instanceof Error ? err.message : 'An unexpected error occurred'
+    return { error: errorMessage }
+  }
+}
+
+export async function rejectPlaceDraft(id: string) {
+  try {
+    const supabase = await createClient()
+
+    const { error } = await supabase
+      .from('place_drafts')
+      .update({ status: 'rejected', reviewed_at: new Date().toISOString() })
+      .eq('id', id)
+
+    if (error) return { error: error.message }
+
+    await addLog({
+      level: 'info',
+      category: 'draft_reject',
+      message: `Rejected place draft (ID: ${id})`,
+      details: { draftId: id }
+    })
+
+    revalidatePath('/admin/drafts')
+    return { success: true }
+  } catch (err) {
+    const errorMessage = err instanceof Error ? err.message : 'An unexpected error occurred'
+    return { error: errorMessage }
+  }
+}
+
+export async function approveActivityDraft(id: string) {
+  try {
+    const supabase = await createClient()
+
+    const { data: activity, error: fetchError } = await supabase
+      .from('activities')
+      .select('title')
+      .eq('id', id)
+      .single()
+
+    if (fetchError) return { error: fetchError.message }
+
+    const { error } = await supabase
+      .from('activities')
+      .update({ status: 'active', updated_at: new Date().toISOString() })
+      .eq('id', id)
+
+    if (error) return { error: error.message }
+
+    await addLog({
+      level: 'info',
+      category: 'draft_approve',
+      message: `Approved activity draft "${activity?.title}"`,
+      details: { activityId: id }
+    })
+
+    revalidatePath('/admin/drafts')
+    revalidatePath('/activities')
+    return { success: true }
+  } catch (err) {
+    const errorMessage = err instanceof Error ? err.message : 'An unexpected error occurred'
+    return { error: errorMessage }
+  }
+}
+
+export async function rejectActivityDraft(id: string) {
+  try {
+    const supabase = await createClient()
+
+    const { error } = await supabase
+      .from('activities')
+      .update({ status: 'archived', updated_at: new Date().toISOString() })
+      .eq('id', id)
+
+    if (error) return { error: error.message }
+
+    await addLog({
+      level: 'info',
+      category: 'draft_reject',
+      message: `Rejected activity draft (ID: ${id})`,
+      details: { activityId: id }
+    })
+
+    revalidatePath('/admin/drafts')
+    return { success: true }
+  } catch (err) {
+    const errorMessage = err instanceof Error ? err.message : 'An unexpected error occurred'
     return { error: errorMessage }
   }
 }

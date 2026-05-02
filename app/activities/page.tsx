@@ -1,5 +1,5 @@
 import { ActivitiesList } from '@/components/activities-list'
-import { getAllActivities } from '@/lib/admin-data'
+import { getPublicActivities } from '@/lib/data'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 }
 
 export default async function ActivitiesPage() {
-  const activities = await getAllActivities()
+  const activities = await getPublicActivities()
 
   return (
     <main className="min-h-screen bg-background">

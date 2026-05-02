@@ -43,8 +43,26 @@ export interface Activity {
   image_url: string | null
   registration_url: string | null
   is_featured: boolean
+  status: 'draft' | 'active' | 'archived'
   created_at: string
   updated_at: string
+}
+
+export type DraftStatus = 'draft' | 'approved' | 'rejected'
+
+export interface PlaceDraft {
+  id: string
+  title: string
+  subtitle: string | null
+  body: string | null
+  category: PlaceCategory
+  place_name: string | null
+  address: string | null
+  tags: string[] | null
+  status: DraftStatus
+  research: Record<string, unknown> | null
+  created_at: string
+  reviewed_at: string | null
 }
 
 export interface AboutMe {

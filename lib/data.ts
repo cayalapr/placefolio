@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
-import type { Place, PlaceCategory, AboutMe, HomepageSettings } from '@/lib/types'
+import type { Place, PlaceCategory, AboutMe, HomepageSettings, Activity } from '@/lib/types'
 
 export async function getPlaces(category?: PlaceCategory): Promise<Place[]> {
   const supabase = await createClient()
@@ -90,6 +90,23 @@ export async function getHomepageSettings(): Promise<HomepageSettings | null> {
   }
   
   return data as HomepageSettings | null
+}
+
+export async function getPublicActivities(): Promise<Activity[]> {
+  const supabase = await createClient()
+
+  const { data, error } = await supabase
+    .from('activities')
+    .select('*')
+    .eq('status', 'active')
+    .order('date', { ascending: true })
+
+  if (error) {
+    console.error('Error fetching activities:', error)
+    return []
+  }
+
+  return data as Activity[]
 }
 
 export async function getFeaturedPlaces(placeIds: string[]): Promise<Place[]> {
