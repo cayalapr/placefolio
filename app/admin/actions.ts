@@ -679,13 +679,18 @@ export async function approvePlaceDraft(id: string) {
 
     const slug = generateSlug(draft.title)
 
+    const research = (draft.research ?? {}) as Record<string, any>
+    const ctas = Array.isArray(research.ctas) ? research.ctas : []
+    const googleMapsUrl = research.google_maps_url ?? null
+
     const { error: insertError } = await supabase.from('places').insert({
       title: draft.title,
       subtitle: draft.subtitle,
       body: draft.body,
       category: draft.category,
       slug,
-      ctas: [],
+      google_maps_url: googleMapsUrl,
+      ctas,
       sidebar_ctas: [],
     })
 
