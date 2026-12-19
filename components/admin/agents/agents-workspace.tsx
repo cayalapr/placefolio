@@ -168,7 +168,7 @@ export function AgentsWorkspace({ agents, apiKeyConfigured }: { agents: AgentSum
         </header>
 
         <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5">
-          {!apiKeyConfigured && <p className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">Set ANTHROPIC_API_KEY on the server to enable agents.</p>}
+          {!apiKeyConfigured && <p className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">Set the placefolio_agents environment variable on the server to enable agents.</p>}
           {items.length === 0 && (
             <div className="space-y-2">
               <p className="text-sm text-muted-foreground">Try one of these:</p>

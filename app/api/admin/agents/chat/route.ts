@@ -2,6 +2,7 @@ import { z } from 'zod/v4'
 import { requireAdmin } from '@/lib/admin-session'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getAgent } from '@/lib/agents/registry'
+import { getAgentsApiKey } from '@/lib/agents/api-key'
 import { runAgentTurn } from '@/lib/agents/runner'
 import type { AgentStreamEvent } from '@/lib/agents/types'
 
@@ -20,8 +21,8 @@ export async function POST(request: Request) {
   } catch {
     return Response.json({ error: 'Unauthorized' }, { status: 401 })
   }
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return Response.json({ error: 'ANTHROPIC_API_KEY is not set on the server.' }, { status: 500 })
+  if (!getAgentsApiKey()) {
+    return Response.json({ error: 'The placefolio_agents API key is not set on the server.' }, { status: 500 })
   }
 
   const parsed = Body.safeParse(await request.json().catch(() => null))

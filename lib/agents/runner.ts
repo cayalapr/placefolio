@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { z } from 'zod/v4'
+import { getAgentsApiKey } from '@/lib/agents/api-key'
 import { CUSTOM_TOOLS, SERVER_TOOLS, type ToolContext } from '@/lib/agents/tools'
 import type { AgentDefinition, AgentStreamEvent, ToolOutput } from '@/lib/agents/types'
 
@@ -71,7 +72,7 @@ export async function* runAgentTurn(opts: {
   result: { messages: Msg[] | null }
 }): AsyncGenerator<AgentStreamEvent> {
   const { agent, ctx, signal } = opts
-  const client = new Anthropic()
+  const client = new Anthropic({ apiKey: getAgentsApiKey() })
   const messages = [...opts.messages]
   const tools = buildTools(agent)
   const system = RUNTIME_PREAMBLE.replace('{{date}}', new Date().toISOString().slice(0, 10)) + agent.prompt
