@@ -6,7 +6,7 @@ import { ActivitiesTable } from '@/components/admin/activities-table'
 import { LogsViewer } from '@/components/admin/logs-viewer'
 import { Button } from '@/components/ui/button'
 import { getAllPlaces, getAllActivities, getPendingDraftsCount } from '@/lib/admin-data'
-import { getLogs, clearLogs } from '@/lib/logger'
+import { getLogs, clearLogs } from '@/lib/log-actions'
 import type { Metadata } from 'next'
 
 export const dynamic = 'force-dynamic'

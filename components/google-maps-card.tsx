@@ -13,7 +13,7 @@ export function GoogleMapsCard({ config, title }: GoogleMapsCardProps) {
   }
 
   return (
-    <div className="border border-border overflow-hidden bg-card">
+    <div className="overflow-hidden rounded-[var(--radius-card)] bg-card shadow-soft">
       <div className="aspect-video w-full">
         <iframe
           width="100%"

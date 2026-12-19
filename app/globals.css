@@ -6,16 +6,16 @@
 /* Placefolio Design System */
 :root {
   /* Warm White #FAF8F5 */
-  --background: oklch(0.98 0.003 80);
+  --background: #FAF8F5;
   /* Deep Charcoal #333333 */
-  --foreground: oklch(0.30 0 0);
+  --foreground: #2B2926;
   /* White */
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.30 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.30 0 0);
   /* Deep Charcoal #333333 as primary */
-  --primary: oklch(0.30 0 0);
+  --primary: #1F1D1A;
   --primary-foreground: oklch(0.98 0.003 80);
   /* Soft Sand #E8E0D4 */
   --secondary: oklch(0.90 0.015 75);
@@ -23,7 +23,7 @@
   /* Warm Beige #D4C5A9 */
   --muted: oklch(0.82 0.03 80);
   /* Medium Taupe #A89B8C */
-  --muted-foreground: oklch(0.66 0.02 65);
+  --muted-foreground: #5C5348;
   /* Warm Beige #D4C5A9 */
   --accent: oklch(0.82 0.03 80);
   --accent-foreground: oklch(0.30 0 0);
@@ -38,7 +38,15 @@
   --chart-3: oklch(0.30 0 0);
   --chart-4: oklch(0.90 0.015 75);
   --chart-5: oklch(0.75 0.025 70);
-  --radius: 0.25rem;
+  --radius: 1.75rem;
+  /* Placefolio accent (single brand color) */
+  --brand: #B4472A;
+  --ink-strong: #1F1D1A;
+  --surface-alt: #F1EBE2;
+  --sand: #E8E0D4;
+  --beige: #D4C5A9;
+  --sage: #C4CBB6;
+  --ink-muted: #5C5348;
   --sidebar: oklch(0.98 0.003 80);
   --sidebar-foreground: oklch(0.30 0 0);
   --sidebar-primary: oklch(0.30 0 0);
@@ -50,9 +58,9 @@
 }
 
 @theme inline {
-  --font-sans: 'Geist', 'Geist Fallback';
-  --font-serif: 'Geist', 'Geist Fallback';
-  --font-mono: 'Geist Mono', 'Geist Mono Fallback';
+  --font-sans: var(--font-geist-sans), 'Geist', 'Geist Fallback';
+  --font-serif: var(--font-geist-sans), 'Geist Fallback';
+  --font-mono: var(--font-geist-mono), 'Geist Mono', 'Geist Mono Fallback';
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -77,10 +85,19 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
-  --radius-sm: calc(var(--radius) - 2px);
-  --radius-md: var(--radius);
-  --radius-lg: calc(var(--radius) + 2px);
-  --radius-xl: calc(var(--radius) + 6px);
+  --color-brand: var(--brand);
+  --color-ink-strong: var(--ink-strong);
+  --color-surface-alt: var(--surface-alt);
+  --color-sand: var(--sand);
+  --color-beige: var(--beige);
+  --color-sage: var(--sage);
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1.25rem;
+  --radius-xl: var(--radius);
+  --radius-card: 1.75rem;
+  --radius-band: 3rem;
+  --shadow-soft: 0 8px 30px rgba(60, 45, 30, 0.06);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -97,5 +114,24 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+@layer components {
+  .pill {
+    @apply inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1 text-xs font-semibold text-foreground;
+  }
+  .pill-dark {
+    @apply inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold text-white;
+    background: rgba(31, 29, 26, 0.82);
+  }
+  .heading-display {
+    @apply font-bold tracking-[-0.04em] leading-[0.95] text-balance;
+  }
+  .scroll-row {
+    @apply flex snap-x snap-mandatory gap-5 overflow-x-auto pb-4 [scrollbar-width:none];
+  }
+  .scroll-row > * {
+    @apply shrink-0 snap-start;
   }
 }

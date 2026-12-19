@@ -17,7 +17,7 @@ interface LogEntry {
 
 interface LogsViewerProps {
   initialLogs: LogEntry[]
-  onClear?: () => Promise<void>
+  onClear?: () => Promise<unknown>
 }
 
 const levelColors: Record<LogLevel, string> = {
@@ -73,7 +73,7 @@ export function LogsViewer({ initialLogs, onClear }: LogsViewerProps) {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="font-serif text-lg font-semibold">System Logs</h3>
+          <h3 className="text-lg font-semibold">System Logs</h3>
           <p className="text-sm text-muted-foreground mt-1">
             Total: <span className="font-medium">{logs.length}</span> log entries
           </p>

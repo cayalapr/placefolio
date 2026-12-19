@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
-import type { Place, PlaceCategory, AboutMe, HomepageSettings, Activity } from '@/lib/types'
+import type { Place, PlaceCategory, AboutMe, HomepageSettings, Activity, Highlight } from '@/lib/types'
 
 export async function getPlaces(category?: PlaceCategory): Promise<Place[]> {
   const supabase = await createClient()
@@ -127,4 +127,59 @@ export async function getFeaturedPlaces(placeIds: string[]): Promise<Place[]> {
   // Maintain the order from placeIds
   const placeMap = new Map(data.map((place: Place) => [place.id, place]))
   return placeIds.map(id => placeMap.get(id)).filter(Boolean) as Place[]
+}
+
+export async function getPublishedHighlights(): Promise<Highlight[]> {
+  const supabase = await createClient()
+
+  const { data, error } = await supabase
+    .from('highlights')
+    .select('*')
+    .eq('is_published', true)
+    .order('week_start', { ascending: false })
+    .order('created_at', { ascending: false })
+
+  if (error) {
+    console.error('Error fetching highlights:', error)
+    return []
+  }
+
+  return data as Highlight[]
+}
+
+export async function getHighlightBySlug(slug: string): Promise<Highlight | null> {
+  const supabase = await createClient()
+
+  const { data, error } = await supabase
+    .from('highlights')
+    .select('*')
+    .eq('slug', slug)
+    .eq('is_published', true)
+    .single()
+
+  if (error) {
+    if (error.code !== 'PGRST116') console.error('Error fetching highlight:', error)
+    return null
+  }
+
+  return data as Highlight
+}
+
+export async function getRelatedPlaces(place: Place, limit = 3): Promise<Place[]> {
+  const supabase = await createClient()
+
+  const { data, error } = await supabase
+    .from('places')
+    .select('*')
+    .eq('category', place.category)
+    .neq('id', place.id)
+    .order('created_at', { ascending: false })
+    .limit(limit)
+
+  if (error) {
+    console.error('Error fetching related places:', error)
+    return []
+  }
+
+  return data as Place[]
 }

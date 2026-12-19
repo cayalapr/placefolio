@@ -1,16 +1,19 @@
 import { NextResponse } from 'next/server'
+import { timingSafeEqual } from 'node:crypto'
+import { setAdminCookie } from '@/lib/admin-session'
 
 export async function POST(request: Request) {
-  const { password } = await request.json()
-
+  const { password } = await request.json().catch(() => ({ password: '' }))
   const adminPassword = process.env.ADMIN_PASSWORD
 
   if (!adminPassword) {
     return NextResponse.json({ error: 'Server configuration error' }, { status: 500 })
   }
 
-  if (password === adminPassword) {
-    // Password verified - client will store auth state in localStorage
+  const a = Buffer.from(String(password ?? ''))
+  const b = Buffer.from(adminPassword)
+  if (a.length === b.length && timingSafeEqual(a, b)) {
+    await setAdminCookie()
     return NextResponse.json({ success: true })
   }
 

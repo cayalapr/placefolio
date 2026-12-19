@@ -1,9 +1,9 @@
-import { createClient } from '@/lib/supabase/server'
-import type { Place, AboutMe, Activity, PlaceDraft, DraftStatus } from '@/lib/types'
+import { createAdminClient } from '@/lib/supabase/admin'
+import type { Place, AboutMe, Activity, PlaceDraft, DraftStatus, Highlight } from '@/lib/types'
 
 export async function getAllPlaces(): Promise<Place[]> {
   try {
-    const supabase = await createClient()
+    const supabase = await createAdminClient()
 
     const { data, error } = await supabase
       .from('places')
@@ -24,7 +24,7 @@ export async function getAllPlaces(): Promise<Place[]> {
 
 export async function getPlaceById(id: string): Promise<Place | null> {
   try {
-    const supabase = await createClient()
+    const supabase = await createAdminClient()
 
     const { data, error } = await supabase
       .from('places')
@@ -46,7 +46,7 @@ export async function getPlaceById(id: string): Promise<Place | null> {
 
 export async function getAboutMeAdmin(): Promise<AboutMe | null> {
   try {
-    const supabase = await createClient()
+    const supabase = await createAdminClient()
 
     const { data, error } = await supabase
       .from('about_me')
@@ -68,7 +68,7 @@ export async function getAboutMeAdmin(): Promise<AboutMe | null> {
 
 export async function getAllActivities(): Promise<Activity[]> {
   try {
-    const supabase = await createClient()
+    const supabase = await createAdminClient()
 
     const { data, error } = await supabase
       .from('activities')
@@ -89,7 +89,7 @@ export async function getAllActivities(): Promise<Activity[]> {
 
 export async function getActivityById(id: string): Promise<Activity | null> {
   try {
-    const supabase = await createClient()
+    const supabase = await createAdminClient()
 
     const { data, error } = await supabase
       .from('activities')
@@ -111,7 +111,7 @@ export async function getActivityById(id: string): Promise<Activity | null> {
 
 export async function getAllPlaceDrafts(status?: DraftStatus): Promise<PlaceDraft[]> {
   try {
-    const supabase = await createClient()
+    const supabase = await createAdminClient()
 
     let query = supabase
       .from('place_drafts')
@@ -138,7 +138,7 @@ export async function getAllPlaceDrafts(status?: DraftStatus): Promise<PlaceDraf
 
 export async function getPlaceDraftById(id: string): Promise<PlaceDraft | null> {
   try {
-    const supabase = await createClient()
+    const supabase = await createAdminClient()
 
     const { data, error } = await supabase
       .from('place_drafts')
@@ -160,7 +160,7 @@ export async function getPlaceDraftById(id: string): Promise<PlaceDraft | null> 
 
 export async function getAllDraftActivities(): Promise<Activity[]> {
   try {
-    const supabase = await createClient()
+    const supabase = await createAdminClient()
 
     const { data, error } = await supabase
       .from('activities')
@@ -182,7 +182,7 @@ export async function getAllDraftActivities(): Promise<Activity[]> {
 
 export async function getPendingDraftsCount(): Promise<number> {
   try {
-    const supabase = await createClient()
+    const supabase = await createAdminClient()
 
     const [placeDrafts, draftActivities] = await Promise.all([
       supabase.from('place_drafts').select('id', { count: 'exact', head: true }).eq('status', 'draft'),
@@ -193,5 +193,35 @@ export async function getPendingDraftsCount(): Promise<number> {
   } catch (err) {
     console.error('[AdminData] Unexpected error in getPendingDraftsCount:', err)
     return 0
+  }
+}
+
+export async function getAllHighlights(): Promise<Highlight[]> {
+  try {
+    const supabase = await createAdminClient()
+    const { data, error } = await supabase
+      .from('highlights')
+      .select('*')
+      .order('week_start', { ascending: false })
+      .order('created_at', { ascending: false })
+    if (error) {
+      console.error('[AdminData] Error fetching highlights:', error)
+      return []
+    }
+    return data as Highlight[]
+  } catch (err) {
+    console.error('[AdminData] Unexpected error in getAllHighlights:', err)
+    return []
+  }
+}
+
+export async function getHighlightById(id: string): Promise<Highlight | null> {
+  try {
+    const supabase = await createAdminClient()
+    const { data, error } = await supabase.from('highlights').select('*').eq('id', id).single()
+    if (error) return null
+    return data as Highlight
+  } catch {
+    return null
   }
 }

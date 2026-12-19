@@ -209,6 +209,21 @@ export function PlaceForm({ place, onSuccess }: PlaceFormProps) {
         />
       </div>
 
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div className="space-y-2">
+          <Label htmlFor="location_label">Location label</Label>
+          <Input id="location_label" name="location_label" defaultValue={place?.location_label || ''} placeholder="e.g., Shibuya, Tokyo" />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="price_label">Price</Label>
+          <Input id="price_label" name="price_label" defaultValue={place?.price_label || ''} placeholder="$, $$ or $$$" />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="tags">Tags</Label>
+          <Input id="tags" name="tags" defaultValue={(place?.tags ?? []).join(', ')} placeholder="cozy, date night" />
+        </div>
+      </div>
+
       <div className="space-y-2">
         <Label htmlFor="body">Description</Label>
         <Textarea

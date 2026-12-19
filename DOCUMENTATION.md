@@ -470,3 +470,30 @@ npm run build
 ## License
 
 Private project - All rights reserved.
+
+---
+
+## Redesign update
+
+### Routes
+- Public site lives in the `app/(site)` route group (header and footer come from `app/(site)/layout.tsx`); `/admin` has its own layout with no site chrome.
+- `/` home, `/places`, `/food`, `/drinks` (search, location, tag, sort filters via query params, "Load more" via `?page=`), `/[category]/[slug]` detail with related places.
+- `/highlights` (current week on top, archive by week, `?type=` filter) and `/highlights/[slug]`.
+- `/activities` (events, unchanged data model) and `/about`.
+- Admin: `/admin/highlights` (list, create, edit, publish toggle, delete) alongside places, activities, drafts, homepage and about.
+
+### Data
+- `highlights` table (see `scripts/007_create_highlights_and_place_fields.sql`): title, slug, type (product | service | activity), summary, body, image_url, price_label, cta_label, cta_url, is_affiliate, week_start, is_published.
+- `places` gained optional `location_label`, `tags text[]`, `price_label`. Approving a draft copies the draft's `address` to `location_label` and its `tags`.
+- `homepage_settings.featured_highlight_ids` (optional; otherwise the latest week's highlights are shown).
+
+### Admin drafts flow
+Agent-created `place_drafts` and draft `activities` appear in `/admin/drafts`. Approving a place draft inserts a `places` row; rejecting marks the draft rejected.
+
+### Admin auth and database access
+- Login (`/api/admin/login`) sets a signed, httpOnly `admin_session` cookie (HMAC keyed by `ADMIN_SESSION_SECRET`, falling back to `ADMIN_PASSWORD`). Middleware blocks `/admin/*` and `/api/admin/*` without it.
+- All admin reads and writes use `createAdminClient()` (`lib/supabase/admin.ts`), which requires the session and the server-only `SUPABASE_SERVICE_ROLE_KEY`.
+- After deploying, run `scripts/008_tighten_rls.sql` so the anon key is read-only.
+
+### Design system
+Tokens live in `app/globals.css` (`@theme`): `brand` accent, `ink-strong`, `surface-alt`, `sand`, `beige`, `sage`, card/band radii and `shadow-soft`. Shared components: `ContentCard` (base for `PlaceCard`, `HighlightCard`), `ScrollRow` (CSS scroll-snap), `SectionHeader`, `FilterBar`.

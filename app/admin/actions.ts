@@ -2,14 +2,22 @@
 
 import { revalidatePath } from 'next/cache'
 import { put } from '@vercel/blob'
-import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { generateSlug, sanitizeFilename } from '@/lib/utils'
 import { addLog } from '@/lib/logger'
 import type { PlaceCategory, CallToAction, SidebarCTA, GoogleMapConfig } from '@/lib/types'
 import { getPlaceDraftById } from '@/lib/admin-data'
 
+
+function parseTags(raw: FormDataEntryValue | null): string[] {
+  return String(raw ?? '')
+    .split(',')
+    .map((t) => t.trim())
+    .filter(Boolean)
+}
+
 export async function createPlace(formData: FormData) {
-  const supabase = await createClient()
+  const supabase = await createAdminClient()
 
   const title = formData.get('title') as string
   const subtitle = formData.get('subtitle') as string
@@ -20,6 +28,7 @@ export async function createPlace(formData: FormData) {
   const ctasJson = formData.get('ctas') as string
   const sidebarCtasJson = formData.get('sidebar_ctas') as string
   const googleMapConfigJson = formData.get('google_map_config') as string
+  const existingImageUrlsJson = formData.get('sidebar_cta_existing_image_urls') as string
 
   let headerImageUrl: string | null = null
 
@@ -67,12 +76,12 @@ export async function createPlace(formData: FormData) {
             level: 'warning',
             category: 'place_update',
             message: `Failed to upload sidebar CTA image ${i} for place "${title}"`,
-            details: { error: errorMsg, placeId: id, ctaIndex: i }
+            details: { error: errorMsg, placeId: null, ctaIndex: i }
           })
         }
       } else if (existingImageUrls[i]) {
         // Preserve existing image URL if no new image was uploaded
-        sidebarCtas[i].imageUrl = existingImageUrls[i]
+        sidebarCtas[i].imageUrl = existingImageUrls[i] ?? undefined
       }
     }
 
@@ -96,6 +105,9 @@ export async function createPlace(formData: FormData) {
     ctas,
     sidebar_ctas: sidebarCtas,
     google_map_config: googleMapConfig,
+    location_label: (formData.get('location_label') as string) || null,
+    price_label: (formData.get('price_label') as string) || null,
+    tags: parseTags(formData.get('tags')),
   })
 
   if (error) {
@@ -109,7 +121,7 @@ export async function createPlace(formData: FormData) {
 
 export async function updatePlace(id: string, formData: FormData) {
   try {
-    const supabase = await createClient()
+    const supabase = await createAdminClient()
 
     const title = formData.get('title') as string
     const subtitle = formData.get('subtitle') as string
@@ -203,7 +215,7 @@ export async function updatePlace(id: string, formData: FormData) {
         }
       } else if (existingImageUrls[i]) {
         // Preserve existing image URL if no new image was uploaded
-        sidebarCtas[i].imageUrl = existingImageUrls[i]
+        sidebarCtas[i].imageUrl = existingImageUrls[i] ?? undefined
       }
     }
 
@@ -229,6 +241,9 @@ export async function updatePlace(id: string, formData: FormData) {
         ctas,
         sidebar_ctas: sidebarCtas,
         google_map_config: googleMapConfig,
+        location_label: (formData.get('location_label') as string) || null,
+        price_label: (formData.get('price_label') as string) || null,
+        tags: parseTags(formData.get('tags')),
         updated_at: new Date().toISOString(),
       })
       .eq('id', id)
@@ -275,7 +290,7 @@ export async function updatePlace(id: string, formData: FormData) {
 }
 
 export async function deletePlace(id: string) {
-  const supabase = await createClient()
+  const supabase = await createAdminClient()
 
   const { error } = await supabase.from('places').delete().eq('id', id)
 
@@ -290,7 +305,7 @@ export async function deletePlace(id: string) {
 
 export async function upsertAboutMe(formData: FormData) {
   try {
-    const supabase = await createClient()
+    const supabase = await createAdminClient()
 
     const title = formData.get('title') as string
     const subtitle = formData.get('subtitle') as string
@@ -351,7 +366,7 @@ export async function upsertAboutMe(formData: FormData) {
 
 export async function upsertHomepageSettings(formData: FormData) {
   try {
-    const supabase = await createClient()
+    const supabase = await createAdminClient()
 
     const heroTitle = formData.get('hero_title') as string
     const heroSubtitle = formData.get('hero_subtitle') as string
@@ -452,7 +467,7 @@ export async function upsertHomepageSettings(formData: FormData) {
 
 export async function createActivity(formData: FormData) {
   try {
-    const supabase = await createClient()
+    const supabase = await createAdminClient()
 
     const title = formData.get('title') as string
     const description = formData.get('description') as string
@@ -535,7 +550,7 @@ export async function createActivity(formData: FormData) {
 
 export async function updateActivity(id: string, formData: FormData) {
   try {
-    const supabase = await createClient()
+    const supabase = await createAdminClient()
 
     const title = formData.get('title') as string
     const description = formData.get('description') as string
@@ -624,7 +639,7 @@ export async function updateActivity(id: string, formData: FormData) {
 
 export async function deleteActivity(id: string) {
   try {
-    const supabase = await createClient()
+    const supabase = await createAdminClient()
 
     await addLog({
       level: 'info',
@@ -672,7 +687,7 @@ export async function deleteActivity(id: string) {
 
 export async function approvePlaceDraft(id: string) {
   try {
-    const supabase = await createClient()
+    const supabase = await createAdminClient()
 
     const draft = await getPlaceDraftById(id)
     if (!draft) return { error: 'Draft not found' }
@@ -692,6 +707,8 @@ export async function approvePlaceDraft(id: string) {
       google_maps_url: googleMapsUrl,
       ctas,
       sidebar_ctas: [],
+      location_label: draft.address,
+      tags: draft.tags ?? [],
     })
 
     if (insertError) {
@@ -732,7 +749,7 @@ export async function approvePlaceDraft(id: string) {
 
 export async function rejectPlaceDraft(id: string) {
   try {
-    const supabase = await createClient()
+    const supabase = await createAdminClient()
 
     const { error } = await supabase
       .from('place_drafts')
@@ -758,7 +775,7 @@ export async function rejectPlaceDraft(id: string) {
 
 export async function approveActivityDraft(id: string) {
   try {
-    const supabase = await createClient()
+    const supabase = await createAdminClient()
 
     const { data: activity, error: fetchError } = await supabase
       .from('activities')
@@ -793,7 +810,7 @@ export async function approveActivityDraft(id: string) {
 
 export async function rejectActivityDraft(id: string) {
   try {
-    const supabase = await createClient()
+    const supabase = await createAdminClient()
 
     const { error } = await supabase
       .from('activities')
@@ -814,5 +831,91 @@ export async function rejectActivityDraft(id: string) {
   } catch (err) {
     const errorMessage = err instanceof Error ? err.message : 'An unexpected error occurred'
     return { error: errorMessage }
+  }
+}
+
+
+// ---------- Highlights ----------
+
+async function readHighlight(formData: FormData, existingImageUrl: string | null) {
+  const title = String(formData.get('title') ?? '').trim()
+  const type = String(formData.get('type') ?? 'product')
+  if (!title) return { error: 'Title is required' as const }
+  if (!['product', 'service', 'activity'].includes(type)) return { error: 'Invalid type' as const }
+
+  let imageUrl = existingImageUrl
+  const image = formData.get('image') as File | null
+  if (image && image.size > 0) {
+    const blob = await put(`highlights/${Date.now()}-${sanitizeFilename(image.name)}`, image, { access: 'public' })
+    imageUrl = blob.url
+  }
+
+  return {
+    values: {
+      title,
+      slug: generateSlug(String(formData.get('slug') || title)),
+      type,
+      summary: (formData.get('summary') as string) || null,
+      body: (formData.get('body') as string) || null,
+      image_url: imageUrl,
+      price_label: (formData.get('price_label') as string) || null,
+      cta_label: (formData.get('cta_label') as string) || null,
+      cta_url: (formData.get('cta_url') as string) || null,
+      is_affiliate: formData.get('is_affiliate') === 'on',
+      is_published: formData.get('is_published') === 'on',
+      week_start: (formData.get('week_start') as string) || new Date().toISOString().slice(0, 10),
+    },
+  }
+}
+
+export async function createHighlight(formData: FormData) {
+  try {
+    const supabase = await createAdminClient()
+    const parsed = await readHighlight(formData, null)
+    if ('error' in parsed) return { error: parsed.error }
+    const { error } = await supabase.from('highlights').insert(parsed.values)
+    if (error) return { error: error.message }
+    revalidatePath('/', 'layout')
+    return { success: true }
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : 'An unexpected error occurred' }
+  }
+}
+
+export async function updateHighlight(id: string, formData: FormData) {
+  try {
+    const supabase = await createAdminClient()
+    const parsed = await readHighlight(formData, (formData.get('existing_image_url') as string) || null)
+    if ('error' in parsed) return { error: parsed.error }
+    const { error } = await supabase.from('highlights').update(parsed.values).eq('id', id)
+    if (error) return { error: error.message }
+    revalidatePath('/', 'layout')
+    return { success: true }
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : 'An unexpected error occurred' }
+  }
+}
+
+export async function deleteHighlight(id: string) {
+  try {
+    const supabase = await createAdminClient()
+    const { error } = await supabase.from('highlights').delete().eq('id', id)
+    if (error) return { error: error.message }
+    revalidatePath('/', 'layout')
+    return { success: true }
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : 'An unexpected error occurred' }
+  }
+}
+
+export async function setHighlightPublished(id: string, published: boolean) {
+  try {
+    const supabase = await createAdminClient()
+    const { error } = await supabase.from('highlights').update({ is_published: published }).eq('id', id)
+    if (error) return { error: error.message }
+    revalidatePath('/', 'layout')
+    return { success: true }
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : 'An unexpected error occurred' }
   }
 }
