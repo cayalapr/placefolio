@@ -497,3 +497,12 @@ Agent-created `place_drafts` and draft `activities` appear in `/admin/drafts`. A
 
 ### Design system
 Tokens live in `app/globals.css` (`@theme`): `brand` accent, `ink-strong`, `surface-alt`, `sand`, `beige`, `sage`, card/band radii and `shadow-soft`. Shared components: `ContentCard` (base for `PlaceCard`, `HighlightCard`), `ScrollRow` (CSS scroll-snap), `SectionHeader`, `FilterBar`.
+
+## Admin agents
+
+`/admin/agents` is a chat workspace for seven agents defined in `.claude/agents/*.md` (Researcher, Curator, Place Drafter, Affiliate Matcher, Link Checker, Designer, Product Owner). After editing those files, run `python3 scripts/gen-agent-defs.py <folder with DESIGN-TOKENS.md and REDESIGN-REQUIREMENTS.md>` to regenerate `lib/agents/definitions.ts`.
+
+- **Runtime:** `POST /api/admin/agents/chat` streams NDJSON. `lib/agents/runner.ts` runs the Messages API tool loop (Claude Sonnet 5.5 or Haiku 5.5 per agent), up to 14 steps per turn. Needs `ANTHROPIC_API_KEY`.
+- **Tools** (`lib/agents/tools.ts`): Anthropic web search and fetch; read tools over Supabase (`list_content`, `get_place`, `search_archive`, `list_links`, `audit_content`, `check_url` with an SSRF guard, `fetch_site_page`); draft tools that never publish (`create_place_draft`, `add_ctas_to_draft`, `create_highlight_draft`, `save_agent_note`). Each agent only gets the tools listed in the generator.
+- **Safety:** every route needs the admin session. Drafts land in Admin > Drafts or Admin > Highlights (unpublished). Approving a place draft copies tags, price label and sidebar CTA cards.
+- **Data:** `scripts/009_create_agent_tables.sql` adds `agent_threads` and `agent_notes` (service role only).

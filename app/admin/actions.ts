@@ -706,9 +706,10 @@ export async function approvePlaceDraft(id: string) {
       slug,
       google_maps_url: googleMapsUrl,
       ctas,
-      sidebar_ctas: [],
+      sidebar_ctas: Array.isArray(research.sidebar_ctas) ? research.sidebar_ctas : [],
       location_label: draft.address,
       tags: draft.tags ?? [],
+      price_label: research.price_label ?? null,
     })
 
     if (insertError) {
