@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react"
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Home, MapPin, User, Plus, LogOut, Layout, FileEdit, Sparkles, Bot } from 'lucide-react'
+import { Home, MapPin, User, Plus, LogOut, Layout, FileEdit, Sparkles, Bot, Image as ImageIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { RequireAdminAuth, useAdminAuth } from '@/lib/admin-auth'
@@ -16,6 +16,7 @@ const navigation = [
   { name: 'Highlights', href: '/admin/highlights', icon: Sparkles },
   { name: 'Agents', href: '/admin/agents', icon: Bot },
   { name: 'Drafts', href: '/admin/drafts', icon: FileEdit },
+  { name: 'Images', href: '/admin/images', icon: ImageIcon },
   { name: 'About Page', href: '/admin/about', icon: User },
 ]
 
