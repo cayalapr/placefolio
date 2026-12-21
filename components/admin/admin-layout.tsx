@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react"
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Home, MapPin, User, Plus, LogOut, Layout, FileEdit, Sparkles, Bot, Image as ImageIcon } from 'lucide-react'
+import { Home, MapPin, User, Plus, LogOut, Layout, FileEdit, Sparkles, Bot, Image as ImageIcon, Menu } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { RequireAdminAuth, useAdminAuth } from '@/lib/admin-auth'
@@ -28,6 +28,8 @@ export function AdminLayout({ children }: AdminLayoutProps) {
   const pathname = usePathname()
   const { logout } = useAdminAuth()
   const [pendingCount, setPendingCount] = useState(0)
+  // Below md the sidebar is an off-canvas drawer opened from the top bar.
+  const [mobileOpen, setMobileOpen] = useState(false)
 
   useEffect(() => {
     fetch('/api/admin/drafts/count')
@@ -44,7 +46,19 @@ export function AdminLayout({ children }: AdminLayoutProps) {
     <RequireAdminAuth>
       <div className="flex min-h-screen">
         {/* Sidebar */}
-        <aside className="fixed left-0 top-0 z-40 h-screen w-64 border-r border-border bg-background">
+        {mobileOpen && (
+          <div
+            className="fixed inset-0 z-40 bg-black/40 md:hidden"
+            onClick={() => setMobileOpen(false)}
+            aria-hidden="true"
+          />
+        )}
+        <aside
+          className={cn(
+            'fixed left-0 top-0 z-50 h-screen w-64 border-r border-border bg-background transition-transform duration-200 md:z-40 md:translate-x-0',
+            mobileOpen ? 'translate-x-0' : '-translate-x-full'
+          )}
+        >
           <div className="flex h-full flex-col">
             {/* Logo */}
             <div className="flex h-16 items-center border-b border-border px-6">
@@ -63,6 +77,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                   <Link
                     key={item.href}
                     href={item.href}
+                    onClick={() => setMobileOpen(false)}
                     className={cn(
                       'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
                       isActive
@@ -85,7 +100,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             {/* Footer */}
             <div className="border-t border-border p-3 space-y-2">
               <Button asChild className="w-full justify-start bg-transparent" variant="outline">
-                <Link href="/admin/places/new">
+                <Link href="/admin/places/new" onClick={() => setMobileOpen(false)}>
                   <Plus className="mr-2 h-4 w-4" />
                   Add New Place
                 </Link>
@@ -110,8 +125,21 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         </aside>
 
       {/* Main Content */}
-      <main className="flex-1 pl-64">
-        <div className="p-8">
+      <main className="min-w-0 flex-1 md:pl-64">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-background px-4 md:hidden">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setMobileOpen(true)}
+            aria-label="Open navigation"
+          >
+            <Menu className="h-5 w-5" />
+          </Button>
+          <Link href="/admin" className="text-base font-medium">
+            Admin Panel
+          </Link>
+        </header>
+        <div className="p-4 md:p-8">
           {children}
         </div>
       </main>
