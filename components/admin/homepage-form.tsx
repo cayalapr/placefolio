@@ -3,7 +3,7 @@
 import React, { useState } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { Loader2, X, GripVertical } from 'lucide-react'
+import { Loader2, X, GripVertical, ImageOff } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -172,16 +172,20 @@ export function HomepageForm({ settings, allPlaces }: HomepageFormProps) {
                   <span className="text-sm font-medium text-muted-foreground w-6">
                     {index + 1}.
                   </span>
-                  {place.header_image_url && (
-                    <div className="relative h-10 w-10 overflow-hidden rounded">
+                  <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded bg-muted">
+                    {place.header_image_url ? (
                       <Image
-                        src={place.header_image_url || "/placeholder.svg"}
+                        src={place.header_image_url}
                         alt={place.title}
                         fill
                         className="object-cover"
                       />
-                    </div>
-                  )}
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center">
+                        <ImageOff className="h-4 w-4 text-muted-foreground" />
+                      </div>
+                    )}
+                  </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium truncate">{place.title}</p>
                     <p className="text-xs text-muted-foreground capitalize">{place.category}</p>
@@ -222,16 +226,20 @@ export function HomepageForm({ settings, allPlaces }: HomepageFormProps) {
                       onCheckedChange={() => togglePlace(place.id)}
                       disabled={selectedPlaceIds.length >= 5 && !selectedPlaceIds.includes(place.id)}
                     />
-                    {place.header_image_url && (
-                      <div className="relative h-10 w-10 overflow-hidden rounded">
+                    <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded bg-muted">
+                      {place.header_image_url ? (
                         <Image
-                          src={place.header_image_url || "/placeholder.svg"}
+                          src={place.header_image_url}
                           alt={place.title}
                           fill
                           className="object-cover"
                         />
-                      </div>
-                    )}
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center">
+                          <ImageOff className="h-4 w-4 text-muted-foreground" />
+                        </div>
+                      )}
+                    </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium truncate">{place.title}</p>
                       <p className="text-xs text-muted-foreground capitalize">{place.category}</p>
