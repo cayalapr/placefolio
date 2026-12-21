@@ -2,6 +2,8 @@ import { z } from 'zod/v4'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { generateSlug } from '@/lib/utils'
 import { assertPublicUrl } from '@/lib/agents/url-safety'
+import { getAgent } from '@/lib/agents/registry'
+import { UiBlockInput, type UiBlock, type PreviewT } from '@/lib/agents/ui'
 import type { ToolOutput } from '@/lib/agents/types'
 
 export interface ToolContext {
@@ -337,9 +339,61 @@ const saveAgentNote = tool({
   },
 })
 
+// ---------- UI tool (presentation only; never writes) ----------
+
+const excerpt = (s?: string | null) => (s ? s.replace(/\s+/g, ' ').slice(0, 220) : null)
+
+async function resolvePreview(kind: 'draft' | 'place' | 'highlight', id: string): Promise<PreviewT | null> {
+  const db = await createAdminClient()
+  if (kind === 'draft') {
+    const { data: d } = await db.from('place_drafts').select('id,title,subtitle,body,category,address,tags,status,research').eq('id', id).maybeSingle()
+    if (!d) return null
+    const r = (d.research ?? {}) as Record<string, unknown>
+    return { kind, id, title: d.title, subtitle: d.subtitle, excerpt: excerpt(d.body), category: d.category, tags: d.tags ?? [], price_label: (r.price_label as string) ?? null, location: d.address, image_url: (r.image_url as string) ?? null, status: d.status, needs_info: Array.isArray(r.needs_info) ? (r.needs_info as string[]) : [], href: '/admin/drafts' }
+  }
+  if (kind === 'place') {
+    const col = /^[0-9a-f-]{36}$/i.test(id) ? 'id' : 'slug'
+    const { data: p } = await db.from('places').select('id,title,subtitle,body,category,location_label,tags,price_label,header_image_url').eq(col, id).maybeSingle()
+    if (!p) return null
+    return { kind, id: p.id, title: p.title, subtitle: p.subtitle, excerpt: excerpt(p.body), category: p.category, tags: p.tags ?? [], price_label: p.price_label, location: p.location_label, image_url: p.header_image_url, status: 'published', needs_info: [], href: `/admin/places/${p.id}/edit` }
+  }
+  const { data: h } = await db.from('highlights').select('id,title,type,summary,body,price_label,image_url,is_published').eq('id', id).maybeSingle()
+  if (!h) return null
+  return { kind, id: h.id, title: h.title, subtitle: h.summary, excerpt: excerpt(h.body), category: h.type, tags: [], price_label: h.price_label, location: null, image_url: h.image_url, status: h.is_published ? 'published' : 'draft', needs_info: [], href: `/admin/highlights/${h.id}/edit` }
+}
+
+const renderUi = tool({
+  name: 'render_ui',
+  kind: 'read',
+  description:
+    'Show Carlos rich cards in the chat instead of (or alongside) text. Blocks: post_preview (reference a draft, place or highlight by id; the server fills in title, thumbnail, tags), stat_row (key data points), callout (tone "attention" when he must act), thumbnail_grid, candidate_list (research picks with NEW/REPEAT/POSSIBLE badge). Any block may carry action buttons: prompt (sends a follow-up to you), handoff (switches to another agent with context pre-filled), approve_draft / reject_draft (only for draft ids that exist; Carlos confirms each click), link. Use sparingly: only when a card is clearer than text, and add buttons only when a decision or next step is needed. Images must be https URLs already used on the site or from the data you read. Never state facts in a card that you did not read from a tool.',
+  schema: z.object({ blocks: z.array(UiBlockInput).min(1).max(8) }),
+  async run({ blocks }) {
+    const out: UiBlock[] = []
+    for (const b of blocks) {
+      if (b.type === 'post_preview') {
+        const preview = await resolvePreview(b.ref.kind, b.ref.id)
+        if (!preview) return { ok: false, summary: `${b.ref.kind} ${b.ref.id} not found. Look up the real id first.` }
+        if (b.image_url) preview.image_url = b.image_url
+        out.push({ type: 'post_preview', preview, actions: b.actions })
+      } else out.push(b)
+    }
+    for (const b of out) {
+      const all = b.type === 'candidate_list' ? b.items.flatMap((i) => i.actions ?? []) : 'actions' in b ? b.actions ?? [] : []
+      for (const a of all) {
+        if (a.type === 'handoff' && !getAgent(a.agent_id)) return { ok: false, summary: `Unknown agent_id "${a.agent_id}"` }
+      }
+    }
+    return { ok: true, summary: `Showed ${out.length} card${out.length === 1 ? '' : 's'}`, data: { blocks: out }, blocks: out }
+  },
+})
+
 export const CUSTOM_TOOLS: Record<string, CustomTool> = Object.fromEntries(
-  [listContent, getPlace, searchArchive, listDrafts, listLinks, auditContent, checkUrl, fetchSitePage, listAgentNotes, createPlaceDraft, addCtasToDraft, createHighlightDraft, saveAgentNote].map((t) => [t.name, t])
+  [listContent, getPlace, searchArchive, listDrafts, listLinks, auditContent, checkUrl, fetchSitePage, listAgentNotes, createPlaceDraft, addCtasToDraft, createHighlightDraft, saveAgentNote, renderUi].map((t) => [t.name, t])
 )
+
+/** Tools every agent gets without listing them. */
+export const ALWAYS_TOOLS = ['render_ui']
 
 /** Anthropic-hosted tools, executed by the API. */
 export const SERVER_TOOLS: Record<string, object> = {

@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import { toDisplay, type DisplayItem, type ToolItem } from '@/lib/agents/display'
 import type { AgentStreamEvent, AgentSummary } from '@/lib/agents/types'
 import { Markdown } from './markdown'
+import { UiBlocks } from './ui-blocks'
 
 interface Thread { id: string; title: string; updated_at: string }
 
@@ -15,7 +16,7 @@ const toolLabel: Record<string, string> = {
   web_search: 'Web search', web_fetch: 'Read page', list_content: 'List content', get_place: 'Get place',
   search_archive: 'Search archive', list_drafts: 'List drafts', list_links: 'List links', audit_content: 'Audit content',
   check_url: 'Check link', fetch_site_page: 'Fetch site page', list_agent_notes: 'List notes',
-  create_place_draft: 'Create place draft', add_ctas_to_draft: 'Add CTA cards', create_highlight_draft: 'Create highlight draft', save_agent_note: 'Save note',
+  create_place_draft: 'Create place draft', add_ctas_to_draft: 'Add CTA cards', create_highlight_draft: 'Create highlight draft', save_agent_note: 'Save note', render_ui: 'Show cards',
 }
 
 const STARTERS: Record<string, string[]> = {
@@ -77,7 +78,7 @@ export function AgentsWorkspace({ agents, apiKeyConfigured }: { agents: AgentSum
     })
     else if (ev.t === 'tool_start') setItems((p) => [...p, { kind: 'tool', id: ev.id, name: ev.name, server: ev.server, status: ev.server ? 'ok' : 'running' }])
     else if (ev.t === 'tool_input') setItems((p) => p.map((i) => (i.kind === 'tool' && i.id === ev.id ? { ...i, input: ev.input } : i)))
-    else if (ev.t === 'tool_result') setItems((p) => p.map((i) => (i.kind === 'tool' && i.id === ev.id ? { ...i, status: ev.ok ? 'ok' : 'error', summary: ev.summary, link: ev.link } : i)))
+    else if (ev.t === 'tool_result') setItems((p) => p.map((i) => (i.kind === 'tool' && i.id === ev.id ? { ...i, status: ev.ok ? 'ok' : 'error', summary: ev.summary, link: ev.link, blocks: ev.blocks } : i)))
     else if (ev.t === 'notice') setError(ev.message)
     else if (ev.t === 'error') setError(ev.message)
   }
@@ -192,6 +193,12 @@ export function AgentsWorkspace({ agents, apiKeyConfigured }: { agents: AgentSum
                 </div>
               )}
             </div>
+          ) : it.name === 'render_ui' && it.blocks?.length ? (
+            <UiBlocks key={it.id} blocks={it.blocks} handlers={{
+              agents: agents.map((a) => ({ id: a.id, name: a.name })),
+              onPrompt: (m) => send(m),
+              onHandoff: (id, m) => selectAgent(id, `Context from ${agent.name}:\n\n${m}\n\nTask: `),
+            }} />
           ) : <ToolChip key={it.id} tool={it} />)}
           {busy && <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Working...</div>}
           {error && <p className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
