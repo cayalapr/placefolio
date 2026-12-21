@@ -16,7 +16,7 @@ const toolLabel: Record<string, string> = {
   web_search: 'Web search', web_fetch: 'Read page', list_content: 'List content', get_place: 'Get place',
   search_archive: 'Search archive', list_drafts: 'List drafts', list_links: 'List links', audit_content: 'Audit content',
   check_url: 'Check link', fetch_site_page: 'Fetch site page', list_agent_notes: 'List notes',
-  create_place_draft: 'Create place draft', add_ctas_to_draft: 'Add CTA cards', create_highlight_draft: 'Create highlight draft', save_agent_note: 'Save note', render_ui: 'Show cards',
+  create_place_draft: 'Create place draft', add_ctas_to_draft: 'Add CTA cards', create_highlight_draft: 'Create highlight draft', save_agent_note: 'Save note', render_ui: 'Show cards', code_execution: 'Code execution',
 }
 
 const STARTERS: Record<string, string[]> = {
@@ -122,7 +122,8 @@ export function AgentsWorkspace({ agents, apiKeyConfigured }: { agents: AgentSum
     }
   }
 
-  const lastTextIdx = items.map((i) => i.kind).lastIndexOf('text')
+  const grouped = groupItems(items)
+  const lastTextIdx = grouped.map((i) => i.kind).lastIndexOf('text')
 
   return (
     <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
@@ -178,7 +179,9 @@ export function AgentsWorkspace({ agents, apiKeyConfigured }: { agents: AgentSum
               ))}
             </div>
           )}
-          {items.map((it, i) => it.kind === 'user' ? (
+          {grouped.map((it, i, all) => it.kind === 'steps' ? (
+            <StepsGroup key={`steps-${it.tools[0].id}`} tools={it.tools} live={busy && i === all.length - 1} />
+          ) : it.kind === 'user' ? (
             <div key={i} className="ml-auto max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-ink-strong px-4 py-2.5 text-[15px] text-white">{it.text}</div>
           ) : it.kind === 'text' ? (
             <div key={i} className="max-w-[95%]">
@@ -219,6 +222,40 @@ export function AgentsWorkspace({ agents, apiKeyConfigured }: { agents: AgentSum
         </form>
       </section>
     </div>
+  )
+}
+
+type GroupedItem = DisplayItem | { kind: 'steps'; tools: ToolItem[] }
+
+/** Consecutive tool calls become one 'steps' group. render_ui cards stay visible on their own. */
+function groupItems(items: DisplayItem[]): GroupedItem[] {
+  const out: GroupedItem[] = []
+  for (const it of items) {
+    if (it.kind !== 'tool' || (it.name === 'render_ui' && it.blocks?.length)) { out.push(it); continue }
+    const last = out[out.length - 1]
+    if (last?.kind === 'steps') last.tools.push(it)
+    else out.push({ kind: 'steps', tools: [it] })
+  }
+  return out
+}
+
+/** Steps show live while the agent is working, then fold into one collapsed line once the answer is out. */
+function StepsGroup({ tools, live }: { tools: ToolItem[]; live: boolean }) {
+  const running = tools.some((t) => t.status === 'running')
+  const failed = tools.filter((t) => t.status === 'error').length
+  if (live || running) {
+    return <div className="max-w-[95%] space-y-1.5">{tools.map((t) => <ToolChip key={t.id} tool={t} />)}</div>
+  }
+  const names = [...new Set(tools.map((t) => toolLabel[t.name] ?? t.name))]
+  return (
+    <details className="group max-w-[95%] text-sm text-muted-foreground">
+      <summary className="flex cursor-pointer list-none items-center gap-2 py-1 hover:text-foreground">
+        <ChevronRight className="h-3.5 w-3.5 transition-transform group-open:rotate-90" />
+        <span>{tools.length} step{tools.length === 1 ? '' : 's'}{failed ? `, ${failed} failed` : ''}</span>
+        <span className="truncate text-xs">{names.slice(0, 3).join(', ')}{names.length > 3 ? '…' : ''}</span>
+      </summary>
+      <div className="mt-1.5 space-y-1.5">{tools.map((t) => <ToolChip key={t.id} tool={t} />)}</div>
+    </details>
   )
 }
 
