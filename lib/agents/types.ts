@@ -1,3 +1,5 @@
+import type { UiBlock } from './ui'
+
 export interface AgentDefinition {
   id: string
   slug: string
@@ -18,7 +20,7 @@ export type AgentStreamEvent =
   | { t: 'text'; delta: string }
   | { t: 'tool_start'; id: string; name: string; server: boolean }
   | { t: 'tool_input'; id: string; input: unknown }
-  | { t: 'tool_result'; id: string; ok: boolean; summary: string; link?: { href: string; label: string } }
+  | { t: 'tool_result'; id: string; ok: boolean; summary: string; link?: { href: string; label: string }; blocks?: UiBlock[] }
   | { t: 'notice'; message: string }
   | { t: 'done'; usage: { input: number; output: number } }
   | { t: 'error'; message: string }
@@ -28,4 +30,6 @@ export interface ToolOutput {
   summary: string
   data?: unknown
   link?: { href: string; label: string }
+  /** UI blocks to render in chat (render_ui only) */
+  blocks?: UiBlock[]
 }

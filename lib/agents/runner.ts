@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { z } from 'zod/v4'
 import { getAgentsApiKey } from '@/lib/agents/api-key'
-import { CUSTOM_TOOLS, SERVER_TOOLS, type ToolContext } from '@/lib/agents/tools'
+import { ALWAYS_TOOLS, CUSTOM_TOOLS, SERVER_TOOLS, type ToolContext } from '@/lib/agents/tools'
 import type { AgentDefinition, AgentStreamEvent, ToolOutput } from '@/lib/agents/types'
 
 type Msg = Anthropic.Beta.BetaMessageParam
@@ -14,6 +14,7 @@ const RUNTIME_PREAMBLE = `You are running inside the Placefolio admin, chatting 
 How you work here:
 - Use your tools to read real site data instead of guessing. If a tool returns nothing, say so.
 - Nothing you do publishes anything. Draft tools only create unpublished drafts or notes that Carlos reviews and approves.
+- Use render_ui for visual answers: previews of drafts/places (thumbnail, tags), key numbers, and a callout with buttons when Carlos must decide something. Buttons can approve or reject a pending draft, hand off to another agent, or send you a follow-up. Don't repeat in text what a card already shows.
 - Be concise. Lead with the answer, then the table or list. Use GitHub-flavored markdown; tables are welcome.
 - Never invent facts, prices, hours, links or affiliate programs. Mark unknowns as "needs info".
 
@@ -26,7 +27,7 @@ function inputSchema(schema: z.ZodType): Anthropic.Beta.BetaTool.InputSchema {
 
 function buildTools(agent: AgentDefinition): Anthropic.Beta.BetaToolUnion[] {
   const tools: Anthropic.Beta.BetaToolUnion[] = []
-  for (const name of agent.tools) {
+  for (const name of [...agent.tools, ...ALWAYS_TOOLS]) {
     if (SERVER_TOOLS[name]) {
       tools.push(SERVER_TOOLS[name] as Anthropic.Beta.BetaToolUnion)
       continue
@@ -45,7 +46,7 @@ function buildTools(agent: AgentDefinition): Anthropic.Beta.BetaToolUnion[] {
 
 async function runCustomTool(name: string, rawInput: unknown, agent: AgentDefinition, ctx: ToolContext): Promise<ToolOutput> {
   const tool = CUSTOM_TOOLS[name]
-  if (!tool || !agent.tools.includes(name)) return { ok: false, summary: `Unknown tool ${name}` }
+  if (!tool || (!agent.tools.includes(name) && !ALWAYS_TOOLS.includes(name))) return { ok: false, summary: `Unknown tool ${name}` }
   const parsed = tool.schema.safeParse(rawInput)
   if (!parsed.success) return { ok: false, summary: `Invalid input: ${z.prettifyError(parsed.error)}` }
   try {
@@ -124,7 +125,7 @@ export async function* runAgentTurn(opts: {
         results.push({ type: 'tool_result', tool_use_id: c.id, content: serialize(out), is_error: !out.ok })
       })
       for (let k = 0; k < calls.length; k++) {
-        yield { t: 'tool_result', id: calls[k].id, ok: outputs[k].ok, summary: outputs[k].summary, link: outputs[k].link }
+        yield { t: 'tool_result', id: calls[k].id, ok: outputs[k].ok, summary: outputs[k].summary, link: outputs[k].link, blocks: outputs[k].blocks }
       }
       messages.push({ role: 'user', content: results })
       continue
